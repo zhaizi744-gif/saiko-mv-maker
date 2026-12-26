@@ -172,6 +172,26 @@
   .suno-row{display:flex;gap:8px;flex-wrap:wrap}
   .suno-row input[type=text]{flex:1 1 220px;width:auto}
   .suno-row .btn{flex:0 0 auto}
+  .auto-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 2px}
+  @media (max-width:520px){.auto-steps{grid-template-columns:1fr 1fr}}
+  .auto-step{
+    border:1px solid var(--line);background:var(--panel2);color:var(--sub);
+    border-radius:11px;padding:8px 9px;font-size:.82rem;font-weight:700;line-height:1.35;
+    display:flex;align-items:center;gap:6px;min-height:42px;
+  }
+  .auto-step .mark{
+    flex:0 0 auto;width:21px;height:21px;border-radius:50%;border:2px solid var(--line);
+    display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;background:var(--panel);
+  }
+  .auto-step[data-state="active"]{border-color:var(--accent);color:var(--ink)}
+  .auto-step[data-state="active"] .mark{border-color:var(--accent);color:var(--accent);animation:stepPulse 1s ease-in-out infinite}
+  .auto-step[data-state="done"]{border-color:var(--accent2);color:var(--ink)}
+  .auto-step[data-state="done"] .mark{border-color:var(--accent2);background:var(--accent2);color:#fff}
+  .auto-step[data-state="fail"]{border-color:var(--danger);color:var(--danger)}
+  .auto-step[data-state="fail"] .mark{border-color:var(--danger);color:var(--danger)}
+  @keyframes stepPulse{50%{transform:scale(1.18)}}
+  @media (prefers-reduced-motion: reduce){.auto-step[data-state="active"] .mark{animation:none}}
+  .sync-box.flash{outline:4px solid var(--accent);outline-offset:3px}
   select{
     width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);
     padding:9px 12px;font-size:.92rem;
@@ -222,7 +242,7 @@
 </head>
 <body>
 <div class="wrap">
-  <p class="lead">自分の画像1枚＋曲＋歌詞だけで、<b>動画っぽいMV</b>をほいちょい作る道具です。歌詞のタイミングは、<b>Suno自身の同期データ（単語ごとの歌唱タイミング）を読み込むのが一番正確でおすすめ</b>です（右の設定「5 歌詞とテロップ」の一番上）。音は<b>「Suno再生を録音して取り込む」</b>かmp3で入れてください。同期データが取れないときは、音解析の自動同期も使えます。</p>
+  <p class="lead">自分の画像1枚＋曲＋歌詞だけで、<b>動画っぽいMV</b>をほいちょい作る道具です。右の設定「2 素材を入れる」に<b>Sunoの曲URLを貼るだけ</b>で、曲名・歌詞・同期データ（単語ごとの歌唱タイミング）まで自動で拾いにいきます。同期データはSunoログインが必要で自動取得できない場合があり、そのときは正直に表示してブックマークレット手順へ誘導します。音は<b>「Suno再生を録音して取り込む」</b>かmp3で入れてください。</p>
 
   <div class="layout">
   <div class="left-col">
@@ -255,17 +275,26 @@
     <!-- 素材 -->
     <section class="panel">
       <h2><span class="num">2</span>素材を入れる</h2>
-      <p class="hint">SunoのURLからは<b>曲名と歌詞だけ</b>拾いにいきます。音は署名付き＋暗号化ストリームになっていて直接拾えないので、下の録音取り込みかmp3で入れてください。背景画像は自分の画像を（横長がおすすめ）。</p>
-      <div class="group-label">Sunoから曲名・歌詞を拾う（音は拾えません）</div>
+      <p class="hint"><b>Sunoの曲URLを貼るだけ</b>で、曲名 → 歌詞 → 同期データの順に自動で拾いにいきます（ボタンは押さなくてOK）。音は署名付き＋暗号化ストリームになっていて直接拾えないので、下の録音取り込みかmp3で入れてください。背景画像は自分の画像を（横長がおすすめ）。</p>
+      <div class="group-label">SunoのURLを貼るだけ（曲名・歌詞・同期データを自動取得）</div>
       <div class="suno-row">
-        <input type="text" id="sunoUrl" placeholder="https://suno.com/song/…" aria-label="Sunoの曲URL" autocomplete="off" spellcheck="false">
-        <button class="btn primary" id="sunoLoad">曲名・歌詞を拾う</button>
+        <input type="text" id="sunoUrl" placeholder="ここに https://suno.com/song/… を貼るだけ" aria-label="Sunoの曲URL" autocomplete="off" spellcheck="false">
+        <button class="btn primary" id="sunoLoad">✨ 自動で全部拾う</button>
         <a class="btn" id="sunoOpen" href="#" target="_blank" rel="noopener" hidden>曲ページを開く ↗</a>
       </div>
-      <p class="status pre" id="sunoStatus">Sunoで曲を開いて、アドレスバーのURL（suno.com/song/…）をコピペしてください。短縮URL（suno.com/s/…）も解決を試みます。音は下の録音かmp3で入れてください。</p>
-      <div class="group-label">または公開曲から選ぶ（斎藤斎子・曲名と歌詞のみ）</div>
+      <div class="auto-steps" id="autoSteps" aria-label="自動取得の進み具合">
+        <div class="auto-step" data-step="title" data-state="pending"><span class="mark">1</span><span>曲名</span></div>
+        <div class="auto-step" data-step="lyrics" data-state="pending"><span class="mark">2</span><span>歌詞</span></div>
+        <div class="auto-step" data-step="sync" data-state="pending"><span class="mark">3</span><span>同期データ</span></div>
+        <div class="auto-step" data-step="done" data-state="pending"><span class="mark">4</span><span>完了</span></div>
+      </div>
+      <p class="status pre" id="sunoStatus" aria-live="polite">Sunoで曲を開いて、アドレスバーのURL（suno.com/song/…）を上の欄に貼ってください。貼った瞬間に自動で始まります。短縮URL（suno.com/s/…）も解決を試みます。音は下の録音かmp3で入れてください。</p>
+      <div class="btn-row">
+        <button class="btn" id="gotoBookmarklet" type="button" hidden>🔖 ブックマークレット手順へ（同期データを取る）</button>
+      </div>
+      <div class="group-label">または公開曲から選ぶ（斎藤斎子・選ぶだけで自動取得）</div>
       <select id="sunoPreset" aria-label="Suno公開曲から選ぶ">
-        <option value="">曲を選ぶと曲名・歌詞を拾います…</option>
+        <option value="">曲を選ぶと自動で拾いにいきます…</option>
       </select>
       <div class="group-label">Sunoの音を取り込む（再生しながら録音）</div>
       <div class="record-box">
@@ -366,9 +395,9 @@
     <!-- 歌詞 -->
     <section class="panel">
       <h2><span class="num">5</span>歌詞とテロップ</h2>
-      <p class="hint">タイミングは<b>Sunoの同期データを読み込むのが一番正確</b>です。下の手順でJSONを取って落とすだけ。手で入れる場合は1行ずつどうぞ。</p>
+      <p class="hint">まず上の「2 素材を入れる」にSunoのURLを貼ってください。同期データまで自動で取れたら、ここでの作業は不要です。自動取得できなかったときだけ、下のブックマークレット手順を使ってください。</p>
       <div class="sync-box" id="syncBox">
-        <p class="sync-title">⭐ おすすめ：Sunoの同期データを読み込む</p>
+        <p class="sync-title">🔖 同期データが自動取得できなかったとき（ブックマークレット）</p>
         <p class="small-note" style="margin:6px 0 0">Sunoが内部で持っている「単語ごとに何秒で歌われるか」をそのまま使うので、テロップがほぼ完璧に合います。カラオケ色づけも単語単位で進みます。</p>
         <ol>
           <li>下のピンクのボタンを<b>ブックマークバーにドラッグ</b>して入れる（最初の1回だけ）</li>
@@ -438,7 +467,7 @@
       </div>
       <div class="autosync-box">
         <button class="btn primary" id="autoSyncBtn">✨ 音解析で自動で合わせる（同期データがないとき）</button>
-        <p class="status pre" id="autoSyncStatus">同期データが取れないときの予備の方法です。mp3か録音を取り込んだあとに押すと、音量と音の立ち上がりを解析して歌詞を配ります。完全ではないので、再生して確認してください。</p>
+        <p class="status pre" id="autoSyncStatus">同期データが自動取得できなかったときの予備の方法です。SunoのURLから歌詞が取れていれば、mp3か録音を取り込んだ瞬間に自動で走ります。手動でもこのボタンで実行できます。完全ではないので、再生して確認してください。</p>
         <div class="btn-row">
           <button class="btn" id="shiftBack">全体を −0.5秒</button>
           <button class="btn" id="shiftFwd">全体を ＋0.5秒</button>
@@ -796,6 +825,7 @@ function loadImageFile(f){
 }
 var sunoNoCors=false;
 var currentAudioBlob=null;
+var pendingAutoSync=false; /* Suno歌詞取得済み・同期データなし → 音が入ったら音解析同期を自動実行 */
 function loadAudioBlob(blob,name){
   if(!blob) return;
   sunoNoCors=false;
@@ -820,9 +850,15 @@ function loadAudioBlob(blob,name){
   var st=$("autoSyncStatus");
   if(st) st.textContent=synced
     ? "音を取り込みました。同期データのタイミングはそのまま使えます。再生して確認してください。"
-    : "音を取り込みました。上の「Sunoの同期データを読み込む」が一番正確です。取れないときは「音解析で自動で合わせる」を押してください。";
+    : (pendingAutoSync
+      ? "音を取り込みました。歌詞のタイミングを音解析で自動で合わせています…"
+      : "音を取り込みました。SunoのURLを貼ると歌詞と同期データを自動で拾いにいきます。同期データが取れないときは「音解析で自動で合わせる」も使えます。");
   renderLyricList(true);
   play();
+  if(pendingAutoSync && !synced && lines().length){
+    pendingAutoSync=false;
+    setTimeout(function(){ runAutoSync(); },350);
+  }
 }
 function loadAudioFile(f){ if(f) loadAudioBlob(f,f.name); }
 $("bgFile").addEventListener("change",function(e){ loadImageFile(e.target.files[0]); });
@@ -979,10 +1015,13 @@ function extractLyrics(text){
   var cleaned=cleanLyricLines(segment.join("\n"));
   return cleaned.length>=3?cleaned:null;
 }
-function fetchText(url,ms){
+function fetchText(url,ms,opts){
   var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
   var timer=ctrl?setTimeout(function(){ ctrl.abort(); },ms||16000):null;
-  return fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+  var init={};
+  if(opts) for(var k in opts) init[k]=opts[k];
+  if(ctrl) init.signal=ctrl.signal;
+  return fetch(url,init).then(function(r){
     if(timer) clearTimeout(timer);
     if(!r.ok) throw new Error("HTTP "+r.status);
     return r.text();
@@ -1003,92 +1042,238 @@ function fetchSunoPage(pageUrl){
   function next(){
     if(idx>=cands.length) return Promise.reject(new Error("all failed"));
     var url=cands[idx++];
-    return fetchText(url,16000).then(function(text){
+    return fetchText(url,12000).then(function(text){
       if(!text || text.length<200) throw new Error("too short");
       return text;
     }).catch(function(){ return next(); });
   }
   return next();
 }
-function tryLoadAudioUrl(url,useCors){
-  return new Promise(function(resolve){
-    var done=false;
-    function finish(ok){
-      if(done) return; done=true;
-      audio.removeEventListener("loadedmetadata",onOk);
-      audio.removeEventListener("error",onNg);
-      resolve(ok);
-    }
-    function onOk(){ finish(true); }
-    function onNg(){ finish(false); }
-    audio.addEventListener("loadedmetadata",onOk);
-    audio.addEventListener("error",onNg);
-    setTimeout(function(){ finish(false); },16000);
-    if(useCors) audio.crossOrigin="anonymous";
-    else audio.removeAttribute("crossorigin");
-    audio.src=url;
-    audio.load();
-  });
+/* ---- 自動取得の進捗ステップ（曲名→歌詞→同期データ→完了） ---- */
+var AUTO_STEP_NUM={title:"1",lyrics:"2",sync:"3",done:"4"};
+function setAutoStep(name,state){
+  var el=document.querySelector('.auto-step[data-step="'+name+'"]');
+  if(!el) return;
+  el.dataset.state=state;
+  var mark=el.querySelector(".mark");
+  if(mark) mark.textContent=state==="done"?"✓":(state==="fail"?"×":(state==="active"?"…":AUTO_STEP_NUM[name]));
 }
-var sunoLoading=false;
+function resetAutoSteps(){
+  ["title","lyrics","sync","done"].forEach(function(n){ setAutoStep(n,"pending"); });
+}
+/* ---- 同期データ（aligned lyrics）の自動取得候補 ---- */
+function hasAlignedWords(data,depth){
+  if(!data || depth>4) return false;
+  if(Array.isArray(data)){
+    return data.length>0 && data.some(function(o){
+      return o && typeof o==="object" && o.word!=null && pickStart(o)!==null;
+    });
+  }
+  if(typeof data==="object"){
+    if(Array.isArray(data.aligned_words) && data.aligned_words.length) return true;
+    for(var k in data){
+      if(hasAlignedWords(data[k],depth+1)) return true;
+    }
+  }
+  return false;
+}
+function parseAlignedJsonText(text){
+  var raw=String(text||"").trim();
+  if(!raw) throw new Error("空の応答");
+  var data=null;
+  try{ data=JSON.parse(raw); }catch(e){
+    var a=raw.indexOf("{"), b=raw.lastIndexOf("}");
+    var a2=raw.indexOf("["), b2=raw.lastIndexOf("]");
+    var slice=null;
+    if(a>=0 && b>a) slice=raw.slice(a,b+1);
+    else if(a2>=0 && b2>a2) slice=raw.slice(a2,b2+1);
+    if(!slice) throw new Error("JSONではない応答");
+    data=JSON.parse(slice);
+  }
+  if(!hasAlignedWords(data,0)) throw new Error("aligned_wordsなし");
+  return data;
+}
+function alignedCandidates(id){
+  var v3="https://studio-api.prod.suno.com/api/gen/"+id+"/aligned_lyrics/v3";
+  var v2="https://studio-api.prod.suno.com/api/gen/"+id+"/aligned_lyrics/v2";
+  return [
+    {label:"直接 v3", url:v3, ms:7000, opts:{credentials:"omit",headers:{"Accept":"application/json"}}},
+    {label:"直接 v2", url:v2, ms:7000, opts:{credentials:"omit",headers:{"Accept":"application/json"}}},
+    {label:"allorigins経由", url:"https://api.allorigins.win/raw?url="+encodeURIComponent(v3), ms:10000},
+    {label:"codetabs経由", url:"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(v3), ms:10000},
+    {label:"r.jina.ai経由", url:"https://r.jina.ai/"+v3, ms:10000}
+  ];
+}
+function fetchAlignedLyrics(id,onAttempt){
+  var cands=alignedCandidates(id), idx=0, errors=[];
+  function next(){
+    if(idx>=cands.length){
+      var err=new Error("aligned lyrics unavailable");
+      err.attempts=errors;
+      return Promise.reject(err);
+    }
+    var cand=cands[idx++];
+    if(onAttempt) onAttempt(idx,cands.length,cand.label);
+    return fetchText(cand.url,cand.ms,cand.opts).then(function(text){
+      return {data:parseAlignedJsonText(text),label:cand.label};
+    }).catch(function(e){
+      var msg=(e&&e.message)?e.message:String(e);
+      if(e && e.name==="AbortError") msg="時間切れ";
+      else if(!/^HTTP \d+$/.test(msg) && msg!=="aligned_wordsなし" && msg!=="JSONではない応答" && msg!=="空の応答") msg="接続不可（CORS／認証の可能性）";
+      errors.push(cand.label+"："+msg);
+      return next();
+    });
+  }
+  return next();
+}
+var sunoLoading=false, sunoResolving=false;
+function resetSyncStateForNewSong(){
+  synced=false; wordTimings=null; tapTimes=[];
+  pendingAutoSync=false;
+  var sc=$("syncClear"); if(sc) sc.hidden=true;
+  var tc=$("tapClear"); if(tc) tc.hidden=true;
+  var ac=$("autoSyncClear"); if(ac) ac.hidden=true;
+}
 function loadSuno(id,titleHint,prefetchedText){
-  if(sunoLoading) return;
+  if(sunoLoading || sunoResolving){
+    sunoStatus("いま自動取得の途中です。終わるまで少し待ってください（重複実行は防いでいます）。");
+    return;
+  }
   sunoLoading=true;
   $("sunoLoad").disabled=true;
+  $("gotoBookmarklet").hidden=true;
+  resetAutoSteps();
+  resetSyncStateForNewSong();
   var pageUrl="https://suno.com/song/"+id;
   var open=$("sunoOpen");
   open.href=pageUrl; open.hidden=false;
   var title=titleHint||"";
-  if(title) $("titleInput").value=title;
-  var notes=["音：Sunoの音は署名付き＋暗号化ストリームのため、URLからは直接拾えません。下の「録音して取り込む」かmp3で入れてください"];
-  sunoStatus("曲名と歌詞を拾いにいっています…");
-  (prefetchedText?Promise.resolve(prefetchedText):fetchSunoPage(pageUrl))
-    .then(function(text){
-      if(!title){
-        var t=extractTitle(text);
-        if(t){ title=t; $("titleInput").value=t; }
-      }
-      if(title) notes.push("曲名：「"+title+"」");
-      var ls=extractLyrics(text);
-      if(!ls) throw new Error("no lyrics");
+  if(title){ $("titleInput").value=title; setAutoStep("title","done"); setAutoStep("lyrics","active"); }
+  else setAutoStep("title","active");
+  var notes=[], gotLyrics=false, gotSync=false, runAudioSyncAfter=false;
+  function showStatus(head){
+    sunoStatus((head?head+"\n":"")+notes.join("\n"));
+  }
+  showStatus("自動取得を始めました。まず曲名と歌詞を拾いにいっています…");
+  var pagePromise=prefetchedText?Promise.resolve(prefetchedText):fetchSunoPage(pageUrl);
+  pagePromise.then(function(text){
+    if(!title){
+      var t=extractTitle(text);
+      if(t){ title=t; $("titleInput").value=t; }
+    }
+    if(title){ setAutoStep("title","done"); notes.push("曲名：「"+title+"」"); }
+    else setAutoStep("title","fail");
+    setAutoStep("lyrics","active");
+    var ls=extractLyrics(text);
+    if(ls){
+      gotLyrics=true;
       $("lyrics").value=ls.join("\n");
       tapTimes=[]; $("tapClear").hidden=true;
       demoDuration=Math.max(24,ls.length*5);
       renderLyricList(true);
-      notes.push("歌詞を拾いました（"+ls.length+"行）。音を取り込んだら「歌詞を自動で合わせる」を押してください");
-    })
-    .catch(function(){
-      notes.push("歌詞：Suno側の制限で自動取得できませんでした。「曲ページを開く」から歌詞をコピーして、下の歌詞欄に貼ってください（[Verse]等のタグ行は貼ると自動で除去します）");
-    })
-    .then(function(){
-      sunoLoading=false;
-      $("sunoLoad").disabled=false;
-      sunoStatus(notes.join("\n"));
+      setAutoStep("lyrics","done");
+      notes.push("歌詞を拾いました（"+ls.length+"行）。");
+    }else{
+      setAutoStep("lyrics","fail");
+    }
+  }).catch(function(){
+    if(title) setAutoStep("title","done"); else setAutoStep("title","fail");
+    setAutoStep("lyrics","fail");
+  }).then(function(){
+    setAutoStep("sync","active");
+    showStatus("次に同期データ（単語ごとの歌唱タイミング）を自動で取りにいっています…");
+    return fetchAlignedLyrics(id,function(n,total,label){
+      showStatus("同期データを自動取得しています（"+n+"/"+total+"："+label+"）…");
+    }).then(function(result){
+      var parsed=parseSyncText(JSON.stringify(result.data));
+      if(!parsed.lines || !parsed.lines.length) throw new Error("使える同期行がありませんでした");
+      applySyncData(parsed,"Suno同期データ自動取得・"+result.label);
+      gotSync=true; gotLyrics=true; pendingAutoSync=false;
+      setAutoStep("lyrics","done");
+      setAutoStep("sync","done");
+      $("gotoBookmarklet").hidden=true;
+      notes.push("同期データを自動取得しました（"+result.label+"、"+parsed.lines.length+"行"
+        +(parsed.wordCount?"・単語"+parsed.wordCount+"個":"")+"）。歌詞とタイミングは同期データ側を優先して設定済みです。音を取り込めばそのまま再生・書き出しできます。");
+    }).catch(function(err){
+      setAutoStep("sync","fail");
+      $("gotoBookmarklet").hidden=false;
+      var attempts=(err&&err.attempts)?err.attempts.join("／"):"";
+      notes.push("同期データはSunoログインが必要なため自動取得できませんでした"
+        +(attempts?"（試した候補："+attempts+"）":"")
+        +"。正確に合わせるには、下の「ブックマークレット手順へ」から、Sunoにログインした状態で同期データを保存して読み込んでください。");
+      syncStatus("同期データは自動取得できませんでした（Sunoログインが必要なため）。上のブックマークレット手順で保存したJSONを、下の枠にドラッグ＆ドロップしてください。");
+      if(gotLyrics){
+        if(currentAudioBlob){
+          runAudioSyncAfter=true;
+          notes.push("歌詞は取得できているので、すでに入っている音で音解析の自動同期（近似）も自動実行します。");
+        }else{
+          pendingAutoSync=true;
+          notes.push("歌詞は取得できました。音（録音／mp3）を取り込むと、音解析の自動同期（近似）が自動で走ります。手動でも「5 歌詞とテロップ」の「音解析で自動で合わせる」が使えます。");
+        }
+      }else{
+        notes.push("歌詞も自動取得できませんでした。「曲ページを開く」から歌詞をコピーして、下の歌詞欄に貼ってください（[Verse]等のタグ行は貼ると自動で除去します）。同期データのJSONを読み込めば、歌詞も一緒に入ります。");
+      }
     });
+  }).then(function(){
+    if(!title) notes.push("曲名は拾えませんでした。下の「曲名」欄に手で入れてください。");
+    notes.push("音：Sunoの音は署名付き＋暗号化ストリームのため、URLからは直接拾えません。下の「録音して取り込む」かmp3で入れてください。");
+    setAutoStep("done",(gotSync||gotLyrics)?"done":"fail");
+    sunoLoading=false;
+    $("sunoLoad").disabled=false;
+    showStatus(gotSync?"完了しました。":(gotLyrics?"歌詞まで完了しました（同期データは未取得です）。":"自動取得できませんでした。"));
+    if(runAudioSyncAfter){
+      runAudioSyncAfter=false;
+      setTimeout(function(){ runAutoSync(); },350);
+    }
+  }).catch(function(err){
+    setAutoStep("done","fail");
+    sunoLoading=false;
+    $("sunoLoad").disabled=false;
+    sunoStatus("自動取得の途中で止まりました："+((err&&err.message)?err.message:err)+"\nもう一度URLを貼り直すか、「曲ページを開く」から歌詞をコピーしてください。");
+  });
 }
 function resolveShortUrl(code){
+  if(sunoLoading || sunoResolving){
+    sunoStatus("いま自動取得の途中です。終わるまで少し待ってください（重複実行は防いでいます）。");
+    return;
+  }
+  sunoResolving=true;
+  $("sunoLoad").disabled=true;
+  $("gotoBookmarklet").hidden=true;
+  resetAutoSteps();
+  setAutoStep("title","active");
   var shortUrl="https://suno.com/s/"+code;
   var open=$("sunoOpen");
   open.href=shortUrl; open.hidden=false;
-  sunoStatus("短縮URLを解決しています…");
+  sunoStatus("短縮URLを解決しています… 解決できたら、そのまま曲名・歌詞・同期データを自動で拾いにいきます。");
   fetchSunoPage(shortUrl).then(function(text){
     var m=text.match(/suno\.com\/song\/([0-9a-fA-F-]{36})/)
         || text.match(/image(?:_large)?_([0-9a-fA-F-]{36})\.jpeg/)
         || text.match(/clip\/([0-9a-fA-F-]{36})\.m4a/);
+    sunoResolving=false;
+    $("sunoLoad").disabled=false;
     if(m && UUID_RE.test(m[1])){
-      $("sunoUrl").value="https://suno.com/song/"+m[1];
-      loadSuno(m[1],"",text);
+      $("sunoUrl").value="https://suno.com/song/"+m[1].toLowerCase();
+      loadSuno(m[1].toLowerCase(),"",text);
     }else{
+      setAutoStep("title","fail"); setAutoStep("done","fail");
       sunoStatus("短縮URLを解決できませんでした。「曲ページを開く」で曲を開き、アドレスバーの suno.com/song/… 形式のURLを貼り直してください。");
     }
   }).catch(function(){
+    sunoResolving=false;
+    $("sunoLoad").disabled=false;
+    setAutoStep("title","fail"); setAutoStep("done","fail");
     sunoStatus("短縮URLを解決できませんでした。「曲ページを開く」で曲を開き、アドレスバーの suno.com/song/… 形式のURLを貼り直してください。");
   });
 }
 function loadFromSunoInput(){
+  if(sunoLoading || sunoResolving){
+    sunoStatus("いま自動取得の途中です。終わるまで少し待ってください（重複実行は防いでいます）。");
+    return;
+  }
   var v=$("sunoUrl").value.trim();
   if(!v){
-    sunoStatus("Sunoの曲URLを貼ってください。例：https://suno.com/song/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx");
+    sunoStatus("Sunoの曲URLを貼ってください。例：https://suno.com/song/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx（貼った瞬間に自動で始まります）");
     return;
   }
   var uuid=v.match(UUID_RE);
@@ -1102,7 +1287,20 @@ $("sunoUrl").addEventListener("keydown",function(e){
   if(e.key==="Enter"){ e.preventDefault(); loadFromSunoInput(); }
 });
 $("sunoUrl").addEventListener("paste",function(){
-  setTimeout(loadFromSunoInput,60);
+  /* 貼り付け即実行：URL形式を検知したらボタン不要で自動開始 */
+  setTimeout(function(){
+    var v=$("sunoUrl").value.trim();
+    if(UUID_RE.test(v) || /suno\.com\/s\/[A-Za-z0-9_-]+/.test(v)) loadFromSunoInput();
+    else if(v) sunoStatus("貼り付けを検知しましたが、Sunoの曲URL形式ではありませんでした。suno.com/song/… または suno.com/s/… のURLを貼ってください。");
+  },60);
+});
+$("gotoBookmarklet").addEventListener("click",function(){
+  var box=$("syncBox");
+  if(!box) return;
+  var reduce=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  box.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+  box.classList.add("flash");
+  setTimeout(function(){ box.classList.remove("flash"); },2600);
 });
 /* 歌詞の整形（ボタン＋貼り付け時） */
 function tidyLyrics(announce){
@@ -2299,7 +2497,10 @@ function updateLyricHighlight(idx){
   var box=$("lyricList"); if(!box) return;
   Array.prototype.forEach.call(box.children,function(row,i){
     row.classList.toggle("now", i===idx);
-    if(i===idx && row.scrollIntoView) row.scrollIntoView({block:"nearest"});
+    if(i===idx){
+      /* ページ全体ではなく歌詞リストの中だけをスクロールする（画面が勝手に飛ばないように） */
+      box.scrollTop=Math.max(0,(row.offsetTop-box.offsetTop)-box.clientHeight/2+row.offsetHeight/2);
+    }
   });
 }
 function shiftAll(delta){
@@ -2334,7 +2535,9 @@ document.addEventListener("keydown",function(e){
 
 /* ---------- auto sync: analyse audio, place lyrics ---------- */
 function percentile(sorted,q){ if(!sorted.length) return 0; return sorted[Math.min(sorted.length-1,Math.max(0,Math.floor(q*sorted.length)))]; }
-$("autoSyncBtn").addEventListener("click",function(){
+var autoSyncRunning=false;
+function runAutoSync(){
+  if(autoSyncRunning) return;
   var status=$("autoSyncStatus");
   var ls=lines();
   if(!ls.length){ status.textContent="先に歌詞を入れてください（SunoのURLから拾うか、歌詞欄に貼ってください）。"; return; }
@@ -2342,8 +2545,9 @@ $("autoSyncBtn").addEventListener("click",function(){
     status.textContent="まだ音が入っていません。上の「録音して取り込む」でSunoの再生を録るか、mp3を選んでから、もう一度押してください。";
     return;
   }
+  autoSyncRunning=true; pendingAutoSync=false;
   var btn=$("autoSyncBtn"); btn.disabled=true;
-  status.textContent="音を解析しています…（数秒かかります）";
+  status.textContent="音を解析して歌詞を自動で合わせています…（数秒かかります）";
   currentAudioBlob.arrayBuffer().then(function(buf){
     ensureAudioGraph();
     var AC=window.AudioContext||window.webkitAudioContext;
@@ -2434,8 +2638,9 @@ $("autoSyncBtn").addEventListener("click",function(){
     seekTo(Math.max(0,starts[0]-1.5)); play();
   }).catch(function(err){
     status.textContent="この音声は解析できませんでした（"+(err&&err.message?err.message:err)+"）。mp3を入れ直すか、録音し直してからもう一度試してください。";
-  }).then(function(){ btn.disabled=false; });
-});
+  }).then(function(){ autoSyncRunning=false; btn.disabled=false; });
+}
+$("autoSyncBtn").addEventListener("click",runAutoSync);
 
 /* ---------- tab-audio capture recording (Suno playback) ---------- */
 var capStream=null, capRecorder=null, capChunks=[], capStartAt=0, capTimer=null, capCtx=null, capAnalyser=null;
@@ -2543,7 +2748,7 @@ function finishCapRecording(){
   dl.href=URL.createObjectURL(blob);
   dl.download=title+"."+ext;
   dl.hidden=false;
-  capStatus("録音を取り込みました（"+fmt(elapsed)+"、"+(blob.size/1024/1024).toFixed(1)+" MB）。下の「歌詞を自動で合わせる」を押すと、テロップのタイミングも自動で付けます。録音ファイルのダウンロードもできます。");
+  capStatus("録音を取り込みました（"+fmt(elapsed)+"、"+(blob.size/1024/1024).toFixed(1)+" MB）。"+(synced?"同期データのタイミングでそのまま使えます。":(pendingAutoSync?"歌詞のタイミングを音解析で自動で合わせます。":"SunoのURLを貼ると歌詞と同期データを自動で拾いにいきます。"))+"録音ファイルのダウンロードもできます。");
   loadAudioBlob(blob,title+"（録音）");
 }
 
