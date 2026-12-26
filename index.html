@@ -195,11 +195,34 @@
   .lyric-row.now{background:var(--accent);color:#fff;font-weight:900}
   .lyric-row.now .lt{color:#fff}
   .small-note{font-size:.8rem;color:var(--sub);line-height:1.6}
+  .sync-box{border:2.5px solid var(--accent);border-radius:16px;padding:14px;background:var(--panel2);margin:0 0 14px}
+  .sync-box .sync-title{margin:0;font-weight:900;font-size:1rem}
+  .sync-box ol{margin:8px 0 12px;padding-left:1.4em;line-height:1.8;font-size:.88rem}
+  .bookmarklet{
+    display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:11px 20px;border-radius:999px;
+    background:var(--accent);color:#fff;font-weight:900;font-size:.98rem;text-decoration:none;cursor:grab;
+    box-shadow:var(--shadow);border:2px dashed rgba(255,255,255,.65);
+  }
+  .bookmarklet:active{cursor:grabbing}
+  .sync-drop{
+    border:2.5px dashed var(--accent2);border-radius:14px;padding:14px;text-align:center;background:var(--panel);
+    margin-top:12px;transition:background .15s,border-color .15s;
+  }
+  .sync-drop.drag{border-color:var(--accent);background:var(--chip)}
+  .sync-drop .dz-big{font-size:.98rem;font-weight:900;margin:0 0 4px}
+  .sync-drop .dz-sub{font-size:.82rem;color:var(--sub);margin:0 0 10px;line-height:1.6}
+  .sync-paste{min-height:84px !important;font-size:.82rem !important;font-family:ui-monospace,Menlo,Consolas,monospace}
+  details.sync-code{margin-top:10px}
+  details.sync-code summary{cursor:pointer;font-size:.85rem;font-weight:700;color:var(--sub);min-height:36px}
+  details.sync-code pre{
+    max-height:180px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:10px;font-size:.72rem;line-height:1.55;white-space:pre-wrap;word-break:break-all;margin:6px 0;
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <p class="lead">自分の画像1枚＋曲＋歌詞だけで、<b>動画っぽいMV</b>をほいちょい作る道具です。<b>SunoのURLからは曲名・歌詞だけ</b>拾いにいきます（音そのものは今のSunoの仕様で直接拾えません）。音は<b>「Suno再生を録音して取り込む」</b>かmp3で入れてください。あとは<b>「歌詞を自動で合わせる」</b>を押せば、音を解析してテロップのタイミングを自動で付けます。</p>
+  <p class="lead">自分の画像1枚＋曲＋歌詞だけで、<b>動画っぽいMV</b>をほいちょい作る道具です。歌詞のタイミングは、<b>Suno自身の同期データ（単語ごとの歌唱タイミング）を読み込むのが一番正確でおすすめ</b>です（右の設定「5 歌詞とテロップ」の一番上）。音は<b>「Suno再生を録音して取り込む」</b>かmp3で入れてください。同期データが取れないときは、音解析の自動同期も使えます。</p>
 
   <div class="layout">
   <div class="left-col">
@@ -332,12 +355,51 @@
       <div class="chips" id="chips-wavegrad"></div>
       <div class="group-label">単色のときの色</div>
       <div class="swatches" id="swatches"></div>
+      <div class="slider-row">
+        <label for="dynamics">ダイナミックさ</label>
+        <input type="range" id="dynamics" min="0" max="100" step="5" value="70">
+        <span class="slider-val" id="dynamicsVal">70</span>
+      </div>
+      <p class="small-note">上げるほど、音の大小の差・ビートの脈打ち・発光の強弱がはっきり出ます。0で今まで通りの穏やかな動きになります。</p>
     </section>
 
     <!-- 歌詞 -->
     <section class="panel">
       <h2><span class="num">5</span>歌詞とテロップ</h2>
-      <p class="hint">1行ずつ入れてください。タイミングは曲の長さで自動で均等割りします。</p>
+      <p class="hint">タイミングは<b>Sunoの同期データを読み込むのが一番正確</b>です。下の手順でJSONを取って落とすだけ。手で入れる場合は1行ずつどうぞ。</p>
+      <div class="sync-box" id="syncBox">
+        <p class="sync-title">⭐ おすすめ：Sunoの同期データを読み込む</p>
+        <p class="small-note" style="margin:6px 0 0">Sunoが内部で持っている「単語ごとに何秒で歌われるか」をそのまま使うので、テロップがほぼ完璧に合います。カラオケ色づけも単語単位で進みます。</p>
+        <ol>
+          <li>下のピンクのボタンを<b>ブックマークバーにドラッグ</b>して入れる（最初の1回だけ）</li>
+          <li>Sunoに<b>ログインした状態</b>で、曲ページ（suno.com/song/…）を開く</li>
+          <li>ブックマークバーの<b>「Suno同期データを保存」</b>を押す → <b>aligned_lyrics_….json</b> がダウンロードされる</li>
+          <li>そのJSONファイルを下の枠に<b>ドラッグ＆ドロップ</b>（または選ぶ）</li>
+        </ol>
+        <div class="btn-row" style="margin-top:0;align-items:center">
+          <a class="bookmarklet" id="bookmarkletLink" href="#" draggable="true" title="ブックマークバーにドラッグしてください">🔖 Suno同期データを保存</a>
+          <button class="btn" id="bookmarkletCopy" type="button">コードをコピー</button>
+        </div>
+        <p class="small-note">※ ブックマークバーが出ていないときは Ctrl+Shift+B（Macは ⌘+Shift+B）。ドラッグできない環境では「コードをコピー」して、新規ブックマークのURL欄に貼ってください。このページ上で押しても動きません（Sunoの曲ページで押すものです）。</p>
+        <details class="sync-code">
+          <summary>ブックマークレットのコードを見る</summary>
+          <pre id="bookmarkletCode"></pre>
+        </details>
+        <div class="sync-drop" id="syncDrop">
+          <p class="dz-big">ここに同期データ（JSON）をドラッグ＆ドロップ</p>
+          <p class="dz-sub">aligned_lyrics_….json のほか、LRC形式のテキスト（[00:12.34]歌詞）も受け付けます。プレビュー画面に落としてもOKです。</p>
+          <label class="file-btn" for="syncFile">📄 同期データのファイルを選ぶ</label>
+          <input type="file" id="syncFile" accept=".json,.lrc,.txt,application/json,text/plain">
+        </div>
+        <div class="group-label">またはJSON／LRCを貼り付け</div>
+        <textarea class="sync-paste" id="syncPaste" aria-label="同期データのJSONまたはLRCを貼り付け" placeholder='{"aligned_words":[{"word":"よるの","start_s":12.3,"duration_s":0.8}, …]}'></textarea>
+        <div class="btn-row">
+          <button class="btn primary" id="syncImportBtn" type="button">貼り付けた同期データを読み込む</button>
+          <button class="btn" id="syncClear" type="button" hidden>同期データを消す</button>
+        </div>
+        <p class="status pre" id="syncStatus">まだ同期データは読み込んでいません。読み込むと、歌詞と各行の開始時刻が自動で入ります。</p>
+      </div>
+      <div class="group-label">歌詞（同期データを読み込むと自動で入ります）</div>
       <textarea id="lyrics" aria-label="歌詞（1行ずつ）">よるのまちに　あかりがともる
 きみの声が　まだ聞こえる
 ゆっくり歩く　帰り道
@@ -375,8 +437,8 @@
         <span class="slider-val" id="intervalVal">100%</span>
       </div>
       <div class="autosync-box">
-        <button class="btn primary" id="autoSyncBtn">✨ 歌詞を自動で合わせる</button>
-        <p class="status pre" id="autoSyncStatus">mp3か録音を取り込んだあとに押してください。音量と音の立ち上がりを解析して、歌の入っている区間に歌詞を自動で配ります。完全ではないので、再生して確認してください。</p>
+        <button class="btn primary" id="autoSyncBtn">✨ 音解析で自動で合わせる（同期データがないとき）</button>
+        <p class="status pre" id="autoSyncStatus">同期データが取れないときの予備の方法です。mp3か録音を取り込んだあとに押すと、音量と音の立ち上がりを解析して歌詞を配ります。完全ではないので、再生して確認してください。</p>
         <div class="btn-row">
           <button class="btn" id="shiftBack">全体を −0.5秒</button>
           <button class="btn" id="shiftFwd">全体を ＋0.5秒</button>
@@ -437,7 +499,7 @@ var state={
   preset:"basic", gradient:"midnight", motion:"panLR", particle:"snow",
   wave:"neon", telop:"roll", waveColor:"#ff7aa8", waveGrad:"cyber",
   font:"reggae", fontEffect:"glow", alloc:"chars", fontSize:54, fontColor:"#ffffff", outline:9,
-  imgX:0, imgY:0,
+  imgX:0, imgY:0, dynamics:0.7,
   speed:1, amount:55, offset:2, interval:1
 };
 var FONTS={
@@ -469,6 +531,8 @@ var hasAudio=false, audioName="";
 var playing=true;              // demo visual auto-plays (silent)
 var demoTime=0, demoDuration=40;
 var tapTimes=[], tapMode=false, tapIndex=0;
+var wordTimings=null;   // Suno同期データ: [{text,start,end,words:[{word,start,end,charStart,charEnd}]}]
+var synced=false;       // 同期データ読み込み済み（音を入れ替えてもタイミングを保持する）
 var recording=false, recorder=null, recChunks=[], recStartAt=0;
 var level=0;                   // smoothed audio level 0..1
 
@@ -567,7 +631,31 @@ function currentLine(t){
   if(idx<0) return {index:-1,progress:0,starts:starts,ls:ls};
   var end=(idx+1<starts.length)?starts[idx+1]:starts[idx]+((duration()-starts[idx])||4);
   var p=clamp((t-starts[idx])/Math.max(0.5,end-starts[idx]),0,1);
+  var wp=wordProgress(idx,t);
+  if(wp!==null) p=wp;
   return {index:idx,progress:p,starts:starts,ls:ls,start:starts[idx],end:end};
+}
+
+function wordProgress(idx,t){
+  if(!wordTimings || !wordTimings[idx] || !wordTimings[idx].words || !wordTimings[idx].words.length) return null;
+  var line=wordTimings[idx], text=lines()[idx];
+  if(!text || line.text!==text) return null;
+  var words=line.words;
+  if(t<=words[0].start) return 0;
+  var last=words[words.length-1];
+  if(t>=last.end) return 1;
+  for(var i=0;i<words.length;i++){
+    var w=words[i];
+    if(t<w.start){
+      var prev=words[i-1];
+      return clamp(prev.charEnd/Math.max(1,text.length),0,1);
+    }
+    if(t<=w.end){
+      var f=w.end>w.start?clamp((t-w.start)/(w.end-w.start),0,1):1;
+      return clamp((w.charStart+f*(w.charEnd-w.charStart))/Math.max(1,text.length),0,1);
+    }
+  }
+  return 1;
 }
 
 /* ---------- chips UI ---------- */
@@ -680,6 +768,7 @@ bindSlider("interval","intervalVal",function(v){return Math.round(v)+"%";},funct
 bindSlider("fontSize","fontSizeVal",function(v){return String(Math.round(v));},function(v){state.fontSize=v;});
 bindSlider("outline","outlineVal",function(v){return String(Math.round(v));},function(v){state.outline=v;});
 function posLabel(v){ return v===0?"中央":(v>0?"+"+Math.round(v):String(Math.round(v))); }
+bindSlider("dynamics","dynamicsVal",function(v){return String(Math.round(v));},function(v){state.dynamics=v/100;});
 bindSlider("imgX","imgXVal",posLabel,function(v){state.imgX=v;});
 bindSlider("imgY","imgYVal",posLabel,function(v){state.imgY=v;});
 $("imgPosReset").addEventListener("click",function(){
@@ -711,8 +800,10 @@ function loadAudioBlob(blob,name){
   if(!blob) return;
   sunoNoCors=false;
   currentAudioBlob=blob;
-  tapTimes=[]; var tc=$("tapClear"); if(tc) tc.hidden=true;
-  var ac=$("autoSyncClear"); if(ac) ac.hidden=true;
+  if(!synced){
+    tapTimes=[]; var tc=$("tapClear"); if(tc) tc.hidden=true;
+    var ac=$("autoSyncClear"); if(ac) ac.hidden=true;
+  }
   audio.removeAttribute("crossorigin");
   audioName=name;
   audio.src=URL.createObjectURL(blob);
@@ -727,7 +818,9 @@ function loadAudioBlob(blob,name){
     renderLyricList(true);
   });
   var st=$("autoSyncStatus");
-  if(st) st.textContent="音を取り込みました。「歌詞を自動で合わせる」を押すと、音を解析してテロップのタイミングを自動で付けます。";
+  if(st) st.textContent=synced
+    ? "音を取り込みました。同期データのタイミングはそのまま使えます。再生して確認してください。"
+    : "音を取り込みました。上の「Sunoの同期データを読み込む」が一番正確です。取れないときは「音解析で自動で合わせる」を押してください。";
   renderLyricList(true);
   play();
 }
@@ -1034,12 +1127,318 @@ $("lyrics").addEventListener("paste",function(){
   setTimeout(function(){ tidyLyrics(true); },60);
 });
 
+
+/* ---------- Suno同期データ（aligned lyrics）読み込み ---------- */
+var BOOKMARKLET_CODE=[
+"(async function(){",
+"try{",
+"var m=location.href.match(/song\/([0-9a-fA-F-]{36})/)||location.href.match(/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/);",
+"if(!m){alert('Sunoの曲ページ（suno.com/song/...）を開いてから押してください。');return;}",
+"var id=m[1].toLowerCase(),tok=null;",
+"try{if(window.Clerk&&Clerk.session&&Clerk.session.getToken)tok=await Clerk.session.getToken();}catch(e){}",
+"var urls=['https://studio-api.prod.suno.com/api/gen/'+id+'/aligned_lyrics/v3','https://studio-api.prod.suno.com/api/gen/'+id+'/aligned_lyrics/v2'];",
+"var errs=[];",
+"for(var i=0;i<urls.length;i++){",
+"var tries=[];",
+"if(tok)tries.push({headers:{Authorization:'Bearer '+tok},credentials:'include'});",
+"tries.push({credentials:'include'});",
+"for(var j=0;j<tries.length;j++){",
+"try{",
+"var r=await fetch(urls[i],tries[j]);",
+"if(!r.ok){errs.push(urls[i].split('/').pop()+': HTTP '+r.status);continue;}",
+"var data=await r.json();",
+"if(!data||(!data.aligned_words&&!Array.isArray(data))){errs.push('データの形式が想定と違いました');continue;}",
+"var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});",
+"var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='aligned_lyrics_'+id+'.json';document.body.appendChild(a);a.click();a.remove();",
+"alert('同期データを保存しました。makerの画面にこのJSONファイルをドラッグ＆ドロップしてください。');",
+"return;",
+"}catch(e){errs.push(String((e&&e.message)||e));}",
+"}",
+"}",
+"alert('同期データを取得できませんでした。Sunoにログインしているか確認して、もう一度試してください。\\n'+errs.join('\\n'));",
+"}catch(e){alert('エラー: '+((e&&e.message)||e));}",
+"})();"
+].join("\n");
+function setupBookmarklet(){
+  var link=$("bookmarkletLink");
+  if(link) link.href="javascript:"+encodeURIComponent(BOOKMARKLET_CODE);
+  var pre=$("bookmarkletCode");
+  if(pre) pre.textContent="javascript:"+BOOKMARKLET_CODE;
+  var copyBtn=$("bookmarkletCopy");
+  if(copyBtn) copyBtn.addEventListener("click",function(){
+    var text="javascript:"+BOOKMARKLET_CODE;
+    function done(){ copyBtn.textContent="コピーしました ✓"; setTimeout(function(){copyBtn.textContent="コードをコピー";},2200); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done,function(){ fallbackCopy(text); done(); });
+    }else{ fallbackCopy(text); done(); }
+  });
+  if(link) link.addEventListener("click",function(e){
+    e.preventDefault();
+    $("syncStatus").textContent="これはブックマークバーにドラッグして入れるボタンです。入れたら、Sunoの曲ページを開いてブックマークバーの「Suno同期データを保存」を押してください。";
+  });
+}
+function fallbackCopy(text){
+  var ta=document.createElement("textarea");
+  ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  ta.remove();
+}
+function syncStatus(msg){ var el=$("syncStatus"); if(el) el.textContent=msg; }
+function num(v){ var n=parseFloat(v); return isFinite(n)?n:null; }
+function pickStart(o){
+  var keys=["start_s","start","startTime","start_time","begin","time","offset"];
+  for(var i=0;i<keys.length;i++){ var v=num(o[keys[i]]); if(v!==null) return v; }
+  return null;
+}
+function pickEnd(o,start){
+  var keys=["end_s","end","endTime","end_time"];
+  for(var i=0;i<keys.length;i++){ var v=num(o[keys[i]]); if(v!==null) return v; }
+  var d=num(o.duration_s); if(d===null) d=num(o.duration);
+  if(d!==null && start!==null) return start+d;
+  return start!==null?start+0.4:null;
+}
+function isTagLine(text){ return /^\[.*\]$/.test(text.trim()); }
+function wordsToLines(words){
+  var hasNewline=words.some(function(w){ return String(w.word).indexOf("\n")>=0; });
+  var out=[], cur=null;
+  function newCur(){ cur={text:"",start:null,end:null,words:[]}; }
+  function endLine(){
+    if(!cur) return;
+    var raw=cur.text, trimmed=raw.trim();
+    if(trimmed && !isTagLine(trimmed)){
+      var lead=raw.length-raw.replace(/^\s+/,"").length;
+      var ws=cur.words.map(function(w){
+        return {word:w.word,start:w.start,end:w.end,
+          charStart:clamp(w.charStart-lead,0,trimmed.length),
+          charEnd:clamp(w.charEnd-lead,0,trimmed.length)};
+      }).filter(function(w){ return w.charEnd>w.charStart; });
+      out.push({text:trimmed,start:cur.start,end:cur.end,words:ws});
+    }
+    cur=null;
+  }
+  function pushPart(part,start,end){
+    if(!part) return;
+    if(!cur) newCur();
+    if(cur.start===null) cur.start=start;
+    cur.end=end;
+    var cs=cur.text.length;
+    cur.text+=part;
+    cur.words.push({word:part,start:start,end:end,charStart:cs,charEnd:cur.text.length});
+  }
+  newCur();
+  words.forEach(function(w){
+    var word=String(w.word==null?"":w.word);
+    var start=w.start, end=w.end;
+    if(!hasNewline && cur && cur.text.trim()){
+      var gap=start-(cur.end==null?start:cur.end);
+      var len=cur.text.trim().length;
+      if(gap>1.1 || (len>=26 && gap>0.3) || len>=40) endLine();
+      if(!cur) newCur();
+    }
+    var parts=word.split("\n");
+    var totalChars=Math.max(1,word.length), consumed=0;
+    parts.forEach(function(part,i){
+      if(i>0){ endLine(); newCur(); consumed+=1; }
+      if(part){
+        var f0=consumed/totalChars, f1=(consumed+part.length)/totalChars;
+        pushPart(part, start+(end-start)*f0, start+(end-start)*f1);
+        consumed+=part.length;
+      }
+    });
+  });
+  endLine();
+  return out;
+}
+function normalizeWords(arr){
+  var words=[];
+  arr.forEach(function(o){
+    if(!o || typeof o!=="object") return;
+    var word=(o.word!=null?o.word:(o.text!=null&&pickStart(o)!==null?o.text:null));
+    if(word==null) return;
+    var start=pickStart(o); if(start===null) return;
+    var end=pickEnd(o,start);
+    words.push({word:String(word),start:start,end:Math.max(end,start+0.05)});
+  });
+  words.sort(function(a,b){return a.start-b.start;});
+  return words;
+}
+function normalizeLines(arr){
+  var out=[];
+  arr.forEach(function(o){
+    if(!o || typeof o!=="object") return;
+    var text=o.text!=null?o.text:(o.lyric!=null?o.lyric:(o.line!=null?o.line:o.content));
+    if(text==null) return;
+    text=String(text).trim();
+    if(!text || isTagLine(text)) return;
+    var start=pickStart(o); if(start===null) return;
+    var end=pickEnd(o,start);
+    var ws=[];
+    if(Array.isArray(o.words)) ws=normalizeWords(o.words).map(function(w){
+      var idx=text.indexOf(w.word.trim());
+      return {word:w.word,start:w.start,end:w.end,
+        charStart:idx<0?0:idx, charEnd:idx<0?text.length:idx+w.word.trim().length};
+    });
+    out.push({text:text,start:start,end:Math.max(end,start+0.2),words:ws});
+  });
+  out.sort(function(a,b){return a.start-b.start;});
+  return out;
+}
+function findAlignedArray(obj,depth){
+  if(!obj || depth>4) return null;
+  if(Array.isArray(obj)) return obj;
+  var keys=["aligned_words","alignedWords","words","lines","aligned_lyrics","alignedLyrics","data","result","lyrics"];
+  for(var i=0;i<keys.length;i++){
+    var v=obj[keys[i]];
+    if(Array.isArray(v) && v.length) return v;
+    if(v && typeof v==="object"){
+      var found=findAlignedArray(v,depth+1);
+      if(found) return found;
+    }
+  }
+  return null;
+}
+function parseLrc(text){
+  var out=[];
+  text.split(/\r?\n/).forEach(function(line){
+    var stamps=[], rest=line, m;
+    var re=/^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s*/;
+    while((m=rest.match(re))!==null){
+      stamps.push(parseInt(m[1],10)*60+parseFloat(m[2]));
+      rest=rest.slice(m[0].length);
+    }
+    var lyric=rest.trim();
+    if(!stamps.length || !lyric || isTagLine(lyric)) return;
+    stamps.forEach(function(st){ out.push({text:lyric,start:st,end:st+3,words:[]}); });
+  });
+  out.sort(function(a,b){return a.start-b.start;});
+  for(var i=0;i<out.length;i++){
+    out[i].end=(i+1<out.length)?Math.max(out[i].start+0.2,out[i+1].start):out[i].start+4;
+  }
+  return out;
+}
+function parseSyncText(text){
+  var trimmed=String(text||"").trim();
+  if(!trimmed) throw new Error("空でした");
+  if(/\[\d+:\d+(?:\.\d+)?\]/.test(trimmed) && trimmed.charAt(0)!=="{" && trimmed.charAt(0)!=="["){
+    var lrc=parseLrc(trimmed);
+    if(lrc.length) return {lines:lrc,wordCount:0,kind:"LRC"};
+    throw new Error("LRCとして読めませんでした");
+  }
+  var data;
+  try{ data=JSON.parse(trimmed); }
+  catch(e){
+    var lrc2=parseLrc(trimmed);
+    if(lrc2.length) return {lines:lrc2,wordCount:0,kind:"LRC"};
+    throw new Error("JSONとして読めませんでした");
+  }
+  var arr=findAlignedArray(data,0);
+  if(!arr || !arr.length) throw new Error("aligned_words などの配列が見つかりませんでした");
+  var sample=arr[0]||{};
+  var looksWords=sample.word!=null || (sample.text!=null && String(sample.text).trim().length<=12 && arr.length>40);
+  if(looksWords){
+    var words=normalizeWords(arr);
+    if(!words.length) throw new Error("単語データに時刻がありませんでした");
+    return {lines:wordsToLines(words),wordCount:words.length,kind:"単語単位"};
+  }
+  var linesArr=normalizeLines(arr);
+  if(linesArr.length){
+    var wc=linesArr.reduce(function(a,l){return a+(l.words?l.words.length:0);},0);
+    return {lines:linesArr,wordCount:wc,kind:wc?"行＋単語":"行単位"};
+  }
+  var words2=normalizeWords(arr);
+  if(words2.length) return {lines:wordsToLines(words2),wordCount:words2.length,kind:"単語単位"};
+  throw new Error("歌詞と時刻の組み合わせが見つかりませんでした");
+}
+function applySyncData(parsed,sourceName){
+  var ls=parsed.lines.filter(function(l){ return l.text && isFinite(l.start); });
+  if(!ls.length) throw new Error("使える歌詞行がありませんでした");
+  ls.sort(function(a,b){return a.start-b.start;});
+  for(var i=1;i<ls.length;i++) if(ls[i].start<ls[i-1].start+0.05) ls[i].start=ls[i-1].start+0.05;
+  wordTimings=ls;
+  synced=true;
+  tapTimes=ls.map(function(l){ return l.start; });
+  $("lyrics").value=ls.map(function(l){ return l.text; }).join("\n");
+  demoDuration=Math.max(24,Math.ceil(ls[ls.length-1].end+3));
+  $("tapClear").hidden=false;
+  $("autoSyncClear").hidden=false;
+  $("syncClear").hidden=false;
+  var karaokeNote="";
+  if(parsed.wordCount>0 && state.telop!=="karaoke"){
+    setSetting("telop","karaoke");
+    karaokeNote="テロップは「カラオケ色づけ」に切り替えました（単語単位で色が進みます）。";
+  }
+  renderLyricList(true);
+  syncStatus("同期データを読み込みました"+(sourceName?"（"+sourceName+"）":"")+"："+ls.length+"行、"
+    +fmtS(ls[0].start)+" 〜 "+fmtS(ls[ls.length-1].end)
+    +(parsed.wordCount?"、単語"+parsed.wordCount+"個（"+parsed.kind+"）":"（"+parsed.kind+"）")
+    +"。\n"+karaokeNote+"音（録音／mp3）を入れればそのまま再生・書き出しに使えます。全体がずれる場合は下の ±0.5秒 で調整してください。");
+  var st=$("autoSyncStatus");
+  if(st) st.textContent="同期データを使っています（音解析は不要です）。全体のずれは ±0.5秒 ボタンで直せます。";
+  seekTo(Math.max(0,ls[0].start-1.5));
+}
+function importSyncText(text,sourceName){
+  try{
+    applySyncData(parseSyncText(text),sourceName);
+    return true;
+  }catch(err){
+    syncStatus("読み込めませんでした："+(err&&err.message?err.message:err)
+      +"。\nブックマークレットで保存した aligned_lyrics_….json をそのまま落とすか、JSON全文を貼り付けてください。LRC形式（[00:12.34]歌詞）も使えます。");
+    return false;
+  }
+}
+function loadSyncFile(f){
+  if(!f) return;
+  syncStatus("「"+f.name+"」を読み込んでいます…");
+  f.text().then(function(text){ importSyncText(text,f.name); }).catch(function(err){
+    syncStatus("ファイルを読めませんでした："+(err&&err.message?err.message:err));
+  });
+}
+$("syncFile").addEventListener("change",function(e){ loadSyncFile(e.target.files[0]); e.target.value=""; });
+$("syncImportBtn").addEventListener("click",function(){
+  var v=$("syncPaste").value;
+  if(!v.trim()){ syncStatus("貼り付け欄が空です。JSON全文かLRCを貼ってから押してください。"); return; }
+  if(importSyncText(v,"貼り付け")) $("syncPaste").value="";
+});
+$("syncPaste").addEventListener("paste",function(){
+  setTimeout(function(){
+    var v=$("syncPaste").value;
+    if(v.trim() && importSyncText(v,"貼り付け")) $("syncPaste").value="";
+  },60);
+});
+$("syncClear").addEventListener("click",function(){
+  synced=false; wordTimings=null; tapTimes=[];
+  $("syncClear").hidden=true; $("tapClear").hidden=true; $("autoSyncClear").hidden=true;
+  syncStatus("同期データを消しました。歌詞はそのまま残っています（タイミングは下の配り方に戻ります）。");
+  renderLyricList(true);
+});
+(function(){
+  var zone=$("syncDrop");
+  if(!zone) return;
+  ["dragenter","dragover"].forEach(function(ev){
+    zone.addEventListener(ev,function(e){ e.preventDefault(); e.stopPropagation(); zone.classList.add("drag"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    zone.addEventListener(ev,function(e){ e.preventDefault(); e.stopPropagation(); zone.classList.remove("drag"); });
+  });
+  zone.addEventListener("drop",function(e){
+    var files=e.dataTransfer && e.dataTransfer.files;
+    if(files) Array.prototype.forEach.call(files,handleDropFile);
+    else if(e.dataTransfer){
+      var text=e.dataTransfer.getData("text/plain");
+      if(text) importSyncText(text,"ドロップ");
+    }
+  });
+})();
+setupBookmarklet();
+
 /* drag & drop: dropzone + preview stage */
 function handleDropFile(f){
   if(!f) return;
   if(f.type.indexOf("image/")===0) loadImageFile(f);
   else if(f.type.indexOf("audio/")===0) loadAudioFile(f);
-  else $("bgName").textContent="画像かmp3を落としてください。";
+  else if(/\.(json|lrc|txt)$/i.test(f.name) || f.type==="application/json" || f.type.indexOf("text/")===0) loadSyncFile(f);
+  else $("bgName").textContent="画像・mp3・同期データ（JSON）を落としてください。";
 }
 [$("dropzone"),canvas.parentElement].forEach(function(zone){
   ["dragenter","dragover"].forEach(function(ev){
@@ -1072,6 +1471,7 @@ $("audioClear").addEventListener("click",function(){
   play();
 });
 $("lyrics").addEventListener("input",function(){
+  if(synced){ synced=false; wordTimings=null; $("syncClear").hidden=true; $("syncStatus").textContent="歌詞を手で変えたので、同期データは外しました。もう一度読み込むと戻ります。"; }
   if(tapTimes.length){ tapTimes=[]; $("tapClear").hidden=true; $("tapStatus").textContent="歌詞を変えたので、タップ記録は消しました。"; }
   demoDuration=Math.max(24,lines().length*5);
   renderLyricList(true);
@@ -1258,7 +1658,10 @@ function waveGradient(x0,y0,x1,y1){
   stops.forEach(function(c,i){ g.addColorStop(i/(stops.length-1),c); });
   return g;
 }
-function updateBars(t){
+var peakEnv=0.4, beatPulse=0, prevLowEnergy=0, fluxAvg=0.02, lastBeatAt=-9;
+function updateBars(t,dt){
+  dt=dt||0.016;
+  var dyn=state.dynamics;
   var raw=new Array(BARS), i;
   if(hasAudio && analyser && playing){
     analyser.getByteFrequencyData(freqData);
@@ -1269,26 +1672,56 @@ function updateBars(t){
   }else if(hasAudio && analyser){
     for(i=0;i<BARS;i++) raw[i]=barVals[i]*0.92;
   }else{
-    // demo pseudo waveform: beat + melody-ish envelope
-    var beat=Math.pow(1-((t*1.7)%1),2.2);
+    // demo pseudo waveform: sharper beat + melody-ish envelope
+    var beatPhase=(t*1.7)%1;
+    var beat=Math.pow(1-beatPhase,3.2);
+    var offbeat=Math.pow(1-((t*1.7+0.5)%1),4)*0.45;
     for(i=0;i<BARS;i++){
       var f=i/BARS;
-      var v=0.16
-        +0.5*beat*Math.exp(-f*2.6)
-        +0.34*Math.pow(0.5+0.5*Math.sin(t*3.1+i*0.55),2)*Math.exp(-Math.abs(f-0.42)*3.2)
-        +0.2*Math.pow(0.5+0.5*Math.sin(t*5.3-i*0.9),2)*f;
-      raw[i]=clamp(v,0.03,1);
+      var v=0.07
+        +0.85*beat*Math.exp(-f*2.8)
+        +0.4*offbeat*Math.exp(-Math.abs(f-0.18)*4)
+        +0.42*Math.pow(0.5+0.5*Math.sin(t*3.1+i*0.55),3)*Math.exp(-Math.abs(f-0.42)*3.2)
+        +0.26*Math.pow(0.5+0.5*Math.sin(t*5.3-i*0.9),3)*f;
+      raw[i]=clamp(v,0.02,1);
     }
     if(!playing) for(i=0;i<BARS;i++) raw[i]*=0.35;
   }
+  /* auto gain: normalise by recent peak so quiet parts still move,
+     but keep the contrast between quiet and loud */
+  var framePeak=0, lowSum=0;
+  for(i=0;i<BARS;i++){ if(raw[i]>framePeak) framePeak=raw[i]; if(i<18) lowSum+=raw[i]; }
+  var lowEnergy=lowSum/18;
+  peakEnv=Math.max(framePeak, peakEnv*Math.exp(-dt*0.55));
+  var autoGain=clamp(0.92/Math.max(0.18,peakEnv),1,3.2);
+  var gain=lerp(1,autoGain,dyn);
+  var gamma=lerp(1,1.85,dyn);            // non-linear: small stays small, big jumps
+  var boost=1+0.4*dyn;
+  /* beat detection on low-end energy flux */
+  var flux=Math.max(0,lowEnergy-prevLowEnergy);
+  prevLowEnergy=lerp(prevLowEnergy,lowEnergy,0.55);
+  fluxAvg=lerp(fluxAvg,flux,0.04);
+  if(playing && dyn>0.03 && t-lastBeatAt>0.24 && flux>Math.max(0.035,fluxAvg*2.4) && lowEnergy>0.1){
+    beatPulse=Math.min(1,0.45+flux*3.2);
+    lastBeatAt=t;
+  }
+  beatPulse*=Math.exp(-dt*6.5);
+  var attack=lerp(0.45,0.92,dyn);        // fast attack
+  var release=lerp(0.45,0.07,dyn);       // slow release (bars fall gently)
   var sum=0;
   for(i=0;i<BARS;i++){
-    barVals[i]=lerp(barVals[i],raw[i],0.45);
+    var v=Math.pow(clamp(raw[i]*gain,0,1),gamma)*boost;
+    v=clamp(v,0,1.25);
+    var coeff=v>barVals[i]?attack:release;
+    barVals[i]=lerp(barVals[i],v,coeff);
     ghostVals[i]=lerp(ghostVals[i],barVals[i],0.07); // slow trail = afterimage
     sum+=barVals[i];
   }
-  level=lerp(level,sum/BARS,0.12);
+  var targetLevel=clamp(Math.pow(sum/BARS,lerp(1,0.72,dyn))*1.25,0,1);
+  level=lerp(level,targetLevel,0.22);
 }
+function wavePulseScale(){ return 1+beatPulse*0.55*state.dynamics; }
+function waveGlowMul(){ return 0.65+level*1.1+beatPulse*0.9*state.dynamics; }
 function drawWave(t){
   var style=state.wave;
   if(style==="none") return;
@@ -1297,9 +1730,9 @@ function drawWave(t){
   var i,x,y,h,bw=W/BARS;
   if(style==="neon"){
     /* futuristic: thin mirrored bars, neon glow, gradient, afterimage */
-    var cy=H-74, maxH=56;
+    var cy=H-74, maxH=56*wavePulseScale();
     // afterimage (ghost) layer
-    ctx.shadowBlur=18;
+    ctx.shadowBlur=18*waveGlowMul();
     for(i=0;i<BARS;i++){
       x=i*bw+bw/2;
       h=3+ghostVals[i]*maxH*1.14;
@@ -1309,7 +1742,7 @@ function drawWave(t){
       ctx.fillRect(x-1.4,cy-h,2.8,h*2);
     }
     // main thin bars, mirrored
-    ctx.shadowBlur=14;
+    ctx.shadowBlur=14*waveGlowMul();
     for(i=0;i<BARS;i++){
       x=i*bw+bw/2;
       h=3+barVals[i]*maxH;
@@ -1327,21 +1760,21 @@ function drawWave(t){
     // centre hairline
     ctx.globalAlpha=0.9;
     ctx.strokeStyle=waveGradient(0,cy,W,cy);
-    ctx.shadowColor=gradColorAt(0.5); ctx.shadowBlur=12;
-    ctx.lineWidth=1.6;
+    ctx.shadowColor=gradColorAt(0.5); ctx.shadowBlur=12*waveGlowMul();
+    ctx.lineWidth=1.6+beatPulse*1.6*state.dynamics;
     ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(W,cy); ctx.stroke();
   }else if(style==="bars"){
     ctx.fillStyle=waveGradient(0,H,W,H-110);
-    ctx.shadowColor=gradColorAt(0.5); ctx.shadowBlur=16;
+    ctx.shadowColor=gradColorAt(0.5); ctx.shadowBlur=16*waveGlowMul();
     for(i=0;i<BARS;i++){
-      h=6+barVals[i]*104;
+      h=6+barVals[i]*104*wavePulseScale();
       ctx.globalAlpha=0.6+0.4*barVals[i];
       roundRect(i*bw+2.5,H-h,bw-5,h,3); ctx.fill();
     }
     // bright caps
     ctx.shadowBlur=10; ctx.fillStyle="#ffffff";
     for(i=0;i<BARS;i++){
-      h=6+barVals[i]*104;
+      h=6+barVals[i]*104*wavePulseScale();
       ctx.globalAlpha=0.35+0.6*barVals[i];
       ctx.fillRect(i*bw+2.5,H-h,bw-5,2.4);
     }
@@ -1357,21 +1790,21 @@ function drawWave(t){
     // afterimage line
     ctx.globalAlpha=0.3; ctx.lineWidth=7;
     ctx.strokeStyle=waveGradient(0,0,W,0);
-    ctx.shadowColor=gradColorAt(0.5); ctx.shadowBlur=22;
-    wavePath(ghostVals,96,H-66); ctx.stroke();
+    ctx.shadowColor=gradColorAt(0.5); ctx.shadowBlur=22*waveGlowMul();
+    wavePath(ghostVals,96*wavePulseScale(),H-66); ctx.stroke();
     // fill under main line
     ctx.globalAlpha=0.16; ctx.shadowBlur=0;
     ctx.fillStyle=waveGradient(0,H-160,0,H);
-    wavePath(barVals,86,H-72);
+    wavePath(barVals,86*wavePulseScale(),H-72);
     ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
     // glowing main line + white core
     ctx.globalAlpha=0.95; ctx.lineWidth=3.6;
     ctx.strokeStyle=waveGradient(0,0,W,0);
-    ctx.shadowColor=gradColorAt(0.5); ctx.shadowBlur=18;
-    wavePath(barVals,86,H-72); ctx.stroke();
+    ctx.shadowColor=gradColorAt(0.5); ctx.shadowBlur=18*waveGlowMul();
+    wavePath(barVals,86*wavePulseScale(),H-72); ctx.stroke();
     ctx.globalAlpha=0.85; ctx.lineWidth=1.2; ctx.shadowBlur=6;
     ctx.strokeStyle="#ffffff";
-    wavePath(barVals,86,H-72); ctx.stroke();
+    wavePath(barVals,86*wavePulseScale(),H-72); ctx.stroke();
   }else if(style==="circle"){
     var cx=W/2, cyy=(state.preset==="record")?322:318;
     var baseR=(state.preset==="record")?252:178;
@@ -1385,15 +1818,15 @@ function drawWave(t){
     }
     ctx.globalAlpha=0.95; ctx.lineWidth=3;
     ctx.strokeStyle=ring;
-    ctx.shadowColor=gradColorAt(0.5); ctx.shadowBlur=20;
+    ctx.shadowColor=gradColorAt(0.5); ctx.shadowBlur=20*waveGlowMul();
     ctx.beginPath(); ctx.arc(cx,cyy,baseR,0,Math.PI*2); ctx.stroke();
     ctx.globalAlpha=0.35; ctx.lineWidth=1.4; ctx.shadowBlur=10;
     ctx.beginPath(); ctx.arc(cx,cyy,baseR-9,0,Math.PI*2); ctx.stroke();
     // radial neon bars + tip dots
-    ctx.shadowBlur=13;
+    ctx.shadowBlur=13*waveGlowMul();
     for(i=0;i<BARS;i++){
       var a=(i/BARS)*Math.PI*2-Math.PI/2;
-      var len=8+barVals[i]*76;
+      var len=8+barVals[i]*76*wavePulseScale();
       var col2=gradColorAt(i/BARS);
       ctx.strokeStyle=col2; ctx.shadowColor=col2;
       ctx.globalAlpha=0.55+0.45*barVals[i];
@@ -1872,6 +2305,10 @@ function updateLyricHighlight(idx){
 function shiftAll(delta){
   var starts=tapTimes.length?tapTimes.slice():lineStarts();
   tapTimes=starts.map(function(x){return Math.max(0,x+delta);});
+  if(wordTimings) wordTimings.forEach(function(line){
+    line.start=Math.max(0,line.start+delta); line.end=Math.max(0,line.end+delta);
+    (line.words||[]).forEach(function(w){ w.start=Math.max(0,w.start+delta); w.end=Math.max(0,w.end+delta); });
+  });
   $("tapClear").hidden=false; $("autoSyncClear").hidden=false;
   $("autoSyncStatus").textContent="全体を"+(delta>0?"＋":"−")+"0.5秒ずらしました。1行目は "+fmtS(tapTimes[0]||0)+" からです。再生して確認してください。";
   renderLyricList(true);
@@ -1880,7 +2317,8 @@ $("shiftBack").addEventListener("click",function(){ shiftAll(-0.5); });
 $("shiftFwd").addEventListener("click",function(){ shiftAll(0.5); });
 $("autoSyncClear").addEventListener("click",function(){
   tapTimes=[]; $("autoSyncClear").hidden=true; $("tapClear").hidden=true;
-  $("autoSyncStatus").textContent="自動同期を消しました。下の配り方（文字数比例／均等割り）で流れます。";
+  if(synced){ synced=false; wordTimings=null; $("syncClear").hidden=true; $("syncStatus").textContent="同期データを消しました。"; }
+  $("autoSyncStatus").textContent="タイミングを消しました。下の配り方（文字数比例／均等割り）で流れます。";
   renderLyricList(true);
 });
 $("tapUndo").addEventListener("click",function(){
@@ -2188,7 +2626,7 @@ function frame(ts){
     }
   }
   var t=now(), d=duration();
-  updateBars(t);
+  updateBars(t,dt);
   var cur=currentLine(t);
   renderLyricList(false);
   updateLyricHighlight(cur.index);
