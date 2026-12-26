@@ -33,7 +33,18 @@
   }
   button,input,select,textarea{font:inherit;color:inherit}
   button{min-height:40px;cursor:pointer}
-  .wrap{max-width:1180px;margin:0 auto;padding:14px 14px 40px}
+  .wrap{max-width:1440px;margin:0 auto;padding:14px 14px 40px}
+  /* ---- layout: preview left (sticky) + settings right ---- */
+  .layout{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+  .left-col{min-width:0}
+  .right-col{min-width:0}
+  @media (min-width:1024px){
+    .layout{grid-template-columns:minmax(0,1.4fr) minmax(380px,470px);gap:18px}
+    .left-col{position:sticky;top:14px}
+    .right-col .grid{grid-template-columns:1fr;margin-top:0}
+    .right-col .span2{grid-column:span 1}
+    .right-col .panel{padding:14px}
+  }
   .lead{margin:2px 2px 12px;color:var(--sub);font-size:.92rem;line-height:1.6}
   .lead b{color:var(--ink)}
 
@@ -156,12 +167,24 @@
   .dz-thumb{display:none;max-width:100%;max-height:150px;border-radius:12px;margin:0 auto 10px;object-fit:cover}
   .dz-thumb.on{display:block}
   .chip.font-chip{font-size:1.02rem;padding:10px 18px}
+  /* ---- Suno ---- */
+  .suno-row{display:flex;gap:8px;flex-wrap:wrap}
+  .suno-row input[type=text]{flex:1 1 220px;width:auto}
+  .suno-row .btn{flex:0 0 auto}
+  select{
+    width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);
+    padding:9px 12px;font-size:.92rem;
+  }
+  .status.pre{white-space:pre-line}
+  a.btn{text-decoration:none;display:inline-flex;align-items:center;color:var(--ink)}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <p class="lead">自分の画像1枚＋mp3＋歌詞だけで、<b>動画っぽいMV</b>をほいちょい作る道具です。画像は下の「素材を入れる」から選ぶか、プレビューにドラッグ＆ドロップ。型・背景の動き・雪や蛍・未来系ネオン波形・歌詞のフォントとテロップを全部選んで、そのままWebMに書き出せます。</p>
+  <p class="lead">自分の画像1枚＋曲＋歌詞だけで、<b>動画っぽいMV</b>をほいちょい作る道具です。<b>Sunoの曲URLを貼れば</b>、音声・曲名・歌詞の取得を自動で試みます。背景画像は下の「素材を入れる」から選ぶか、プレビューにドラッグ＆ドロップ。型・背景の動き・雪や蛍・未来系ネオン波形・歌詞のフォントとテロップを全部選んで、そのままWebMに書き出せます。</p>
 
+  <div class="layout">
+  <div class="left-col">
   <div class="stage">
     <canvas id="mv" width="1280" height="720" aria-label="MVプレビュー"></canvas>
     <div class="rec-badge" id="recBadge"><span class="rec-dot"></span><span id="recBadgeText">録画中</span></div>
@@ -177,19 +200,32 @@
     <span class="mode-badge" id="modeBadge">デモ再生中（音なし）</span>
     <button class="icon-btn" id="fsBtn" aria-label="プレビューを全画面">⛶</button>
   </div>
+  </div><!-- /left-col -->
 
+  <div class="right-col">
   <div class="grid">
     <!-- 型プリセット -->
     <section class="panel span2">
       <h2><span class="num">1</span>型を選ぶ</h2>
-      <p class="hint">まず型を決めると、下の設定がまとめて切り替わります。あとから個別に変えてもOK。</p>
+      <p class="hint">まず型を決めると、ほかの設定がまとめて切り替わります。あとから個別に変えてもOK。</p>
       <div class="chips" id="chips-preset"></div>
     </section>
 
     <!-- 素材 -->
     <section class="panel">
       <h2><span class="num">2</span>素材を入れる</h2>
-      <p class="hint">自分の画像を背景にできます。横長の画像がおすすめ。画像なしでもグラデーション背景で動きます。</p>
+      <p class="hint">Sunoの曲URLを貼ると、音声・曲名・歌詞を自動で拾いにいきます。背景画像は自分の画像を入れてください（横長がおすすめ。なしでもグラデーション背景で動きます）。</p>
+      <div class="group-label">Sunoから読み込む（曲URLを貼るだけ）</div>
+      <div class="suno-row">
+        <input type="text" id="sunoUrl" placeholder="https://suno.com/song/…" aria-label="Sunoの曲URL" autocomplete="off" spellcheck="false">
+        <button class="btn primary" id="sunoLoad">読み込む</button>
+        <a class="btn" id="sunoOpen" href="#" target="_blank" rel="noopener" hidden>曲ページを開く ↗</a>
+      </div>
+      <p class="status pre" id="sunoStatus">Sunoで曲を開いて、アドレスバーのURL（suno.com/song/…）をコピペしてください。短縮URL（suno.com/s/…）も解決を試みます。</p>
+      <div class="group-label">または公開曲から選ぶ（斎藤斎子）</div>
+      <select id="sunoPreset" aria-label="Suno公開曲から選ぶ">
+        <option value="">曲を選ぶと自動で読み込みます…</option>
+      </select>
       <div class="group-label">背景画像（自分の画像を送れます）</div>
       <div class="dropzone" id="dropzone">
         <img class="dz-thumb" id="bgThumb" alt="選んだ背景画像のプレビュー">
@@ -300,6 +336,10 @@
         <span class="slider-val" id="intervalVal">100%</span>
       </div>
       <div class="btn-row">
+        <button class="btn" id="lyricsClean">✂ [Verse]等のタグ行を除去して整形</button>
+      </div>
+      <p class="status" id="lyricsCleanStatus"></p>
+      <div class="btn-row">
         <button class="btn" id="tapStart">👆 タップでタイミング記録</button>
         <button class="btn" id="tapClear" hidden>記録を消す</button>
       </div>
@@ -326,6 +366,8 @@
       <p class="export-note"><b>書き出しは実時間がかかります</b>（3分の曲なら3分）。最初から再生しながら録画するので、終わるまでこのタブを開いたままにしてください。途中で止めれば、そこまでの分を保存できます。保存形式はWebM（YouTube・X・noteへの投稿にそのまま使えます）。</p>
     </section>
   </div>
+  </div><!-- /right-col -->
+  </div><!-- /layout -->
 </div>
 
 <audio id="audio" preload="auto"></audio>
@@ -592,8 +634,11 @@ function loadImageFile(f){
   };
   img.src=url;
 }
+var sunoNoCors=false;
 function loadAudioFile(f){
   if(!f) return;
+  sunoNoCors=false;
+  audio.removeAttribute("crossorigin");
   audioName=f.name;
   audio.src=URL.createObjectURL(f);
   hasAudio=true;
@@ -615,6 +660,338 @@ $("bgClear").addEventListener("click",function(){
   var thumb=$("bgThumb"); thumb.classList.remove("on"); thumb.removeAttribute("src");
 });
 $("audioFile").addEventListener("change",function(e){ loadAudioFile(e.target.files[0]); });
+/* ---------- Suno ---------- */
+var SUNO_PRESETS=[
+  ["名前を書こう","ed35775f-3191-4325-ac1d-6a6cb6549a7d"],
+  ["Cat in My Heart（白猫さん）","bc2c15d3-947f-4dcf-affe-798dd4aae58a"],
+  ["ラ王よ、我らを導き給え","6c5a2596-6aab-4374-ae27-f38ad9cd4100"],
+  ["November Moonlight Blue","90e1f18b-31fa-4794-a912-d3b0c9fb9b05"],
+  ["さよならグラビティ","53215537-1722-47ad-bee0-fb5732810cf3"],
+  ["行方も知らぬ恋の道","2b644642-1235-4fb0-ac1a-ca65e658904f"],
+  ["君がいた季節","e20f780d-d717-42b1-b28b-33faec7035dc"],
+  ["最近のラノベのタイトルが長すぎる功罪について考える暇もなく運命は動き始める","9464a1a8-e163-4ba5-99a4-589aba12da20"],
+  ["解像度が低いままのアルコール","1e0f8df9-73d1-4905-b6c3-43367105f9a7"],
+  ["斎子のSundayは早く寝ナイト♡","f8f25c48-f6d9-4f8a-aed5-0f2a0db94a1c"],
+  ["青い光が見えました","aa23586f-08c4-466a-8cbb-a7cfb3e0554a"],
+  ["まだ見ぬキミに恋をする","c69a7218-afcc-4b3a-95c8-7cfbb67b7db9"],
+  ["放物線の交差","3ebd4d91-c996-41de-a001-393b8fc2da39"],
+  ["青に置いていく","67b33d92-2374-4248-bdb7-bad63722a63a"],
+  ["Autumn Afternoon","552e8502-7c5f-4c09-98eb-dffda0f0f48e"],
+  ["マリンブルーの片隅で","c0f67f98-3c25-439b-aaa2-8d0d9e832e4b"],
+  ["明日の風はわたしまかせ","cf365108-635c-4031-a7b9-265aeb999a9a"],
+  ["宇宙人ならさらわれたい","db635d93-d2ec-400b-a890-eb7adfad2224"],
+  ["ハッシュタグじゃたりない","5c99467f-ed85-4943-a0b4-40822ce00bd0"],
+  ["揺れる世界の真ん中で","46e8c14e-8ceb-4478-a45e-1b91cb884260"],
+  ["ふわりふわそらへ","7d075eab-2adc-4e4d-98ee-6df33243a6c4"],
+  ["彼岸花","f56426b0-3e1b-467e-b7ae-b6c6974c5d40"],
+  ["ねこのきもち","6c46122a-bdd6-4199-bda5-f030a2703b63"],
+  ["Mr.September","56bf573d-f9aa-4fe2-9cbf-2b5c1b0bbafd"],
+  ["ラビリンス バージョンさんてんれい","e1123879-b4a6-465b-aef5-ea843a0751da"],
+  ["Forbidden Nissin Yakisoba U4","1545881a-c6c7-40ed-b82d-7616bf83d0c0"],
+  ["ボウサンノバアサン","d389022c-0cc2-46b6-952c-803fe954d1c7"],
+  ["ただ在る","3277915c-7d9f-4629-8af5-a87122de132c"]
+];
+var UUID_RE=/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/;
+function sunoStatus(msg){ $("sunoStatus").textContent=msg; }
+function buildSunoPresets(){
+  var sel=$("sunoPreset");
+  SUNO_PRESETS.forEach(function(item){
+    var o=document.createElement("option");
+    o.value=item[1]; o.textContent=item[0];
+    o.dataset.title=item[0];
+    sel.appendChild(o);
+  });
+  sel.addEventListener("change",function(){
+    if(!sel.value) return;
+    var title=sel.options[sel.selectedIndex].dataset.title||"";
+    $("sunoUrl").value="https://suno.com/song/"+sel.value;
+    loadSuno(sel.value,title,null);
+  });
+}
+function cleanLyricLines(raw){
+  var stopExact={
+    "lyrics":1,"lyric":1,"styles":1,"style":1,"similar songs":1,"comments":1,
+    "listen and make your own on suno.":1,"sign in":1,"create":1,"explore":1,
+    "home":1,"search":1,"library":1,"歌詞":1,"スタイル":1,"markdown content:":1
+  };
+  var out=[];
+  String(raw||"").split(/\r?\n/).forEach(function(line){
+    var s=line.trim();
+    s=s.replace(/^#{1,6}\s*/,"").replace(/^>\s*/,"");
+    s=s.replace(/!\[([^\]]*)\]\([^)]*\)/g,"").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").trim();
+    if(!s) return;
+    if(/^\[.*\]$/.test(s)) return;                       /* [Verse] 等のタグ行 */
+    if(/^\((instrumental|intro|outro|間奏|前奏|後奏)\)$/i.test(s)) return;
+    if(stopExact[s.toLowerCase()]) return;
+    if(/^https?:\/\//i.test(s) || /suno\.com/i.test(s)) return;
+    if(/^(title|url source|published time|author):/i.test(s)) return;
+    if(/^more by\b/i.test(s) || /^similar\b/i.test(s)) return;
+    out.push(s);
+  });
+  return out;
+}
+function unescapeSuno(s){
+  return String(s)
+    .replace(/\\u([0-9a-fA-F]{4})/g,function(m,h){ return String.fromCharCode(parseInt(h,16)); })
+    .replace(/\\\\n/g,"\n").replace(/\\n/g,"\n")
+    .replace(/\\\\r/g,"").replace(/\\r/g,"")
+    .replace(/\\"/g,'"').replace(/\\\\/g,"\\");
+}
+function extractTitle(text){
+  var m=text.match(/property=["']og:title["'][^>]*content=["']([^"']+)["']/i)
+      || text.match(/content=["']([^"']+)["'][^>]*property=["']og:title["']/i)
+      || text.match(/name=["']twitter:title["'][^>]*content=["']([^"']+)["']/i)
+      || text.match(/^Title:\s*(.+)$/m)
+      || text.match(/<title[^>]*>([^<]+)<\/title>/i);
+  if(!m) return "";
+  var t=unescapeSuno(m[1]).replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
+  t=t.replace(/\s*[|｜]\s*Suno.*$/i,"").replace(/\s+by\s+.+$/i,"").trim();
+  return (t && t.toLowerCase()!=="suno")?t:"";
+}
+function extractLyrics(text){
+  if(!text || text.length<80) return null;
+  /* 1) ページ埋め込みデータの prompt（歌詞そのもの） */
+  var re=/\\?"prompt\\?"\s*:\s*\\?"((?:(?!\\?",\\?")[\s\S]){0,12000}?)\\?"\s*,\s*\\?"(?:type|tags|duration|make_instrumental|can_remix)\\?"/g;
+  var m,best=null;
+  while((m=re.exec(text))!==null){
+    if((m[1].match(/\\"/g)||[]).length>4) continue;
+    var ls=cleanLyricLines(unescapeSuno(m[1]));
+    if(ls.some(function(s){return s.length>250;})) continue;
+    if(ls.length>=3 && (!best || ls.length>best.length)) best=ls;
+  }
+  if(best) return best;
+  /* 2) HTMLならタグを落として素のテキスト化 */
+  var plain=text;
+  if(/<html|<!doctype/i.test(text)){
+    plain=text
+      .replace(/<script[\s\S]*?<\/script>/gi," ")
+      .replace(/<style[\s\S]*?<\/style>/gi," ")
+      .replace(/<\/(p|div|h1|h2|h3|li|section)>/gi,"\n")
+      .replace(/<br\s*\/?>/gi,"\n")
+      .replace(/<[^>]+>/g," ");
+    var ta=document.createElement("textarea");
+    ta.innerHTML=plain; plain=ta.value;
+  }
+  var linesAll=plain.split(/\r?\n/).map(function(s){return s.trim();});
+  /* 3) [Lyrics]/[Intro]/[Verse]… から拾う */
+  var start=-1;
+  for(var i=0;i<linesAll.length;i++){
+    if(/^\[(lyrics|intro|verse|chorus|pre-chorus|bridge|hook|refrain|outro)\b/i.test(linesAll[i])){ start=i; break; }
+  }
+  var segment=null;
+  if(start>=0){
+    segment=[];
+    for(var j=start;j<linesAll.length && segment.length<400;j++){
+      var s=linesAll[j];
+      if(j>start && /^(styles?|similar songs|more by|comments|about|related)\b/i.test(s)) break;
+      if(j>start && /^#{1,6}\s/.test(s)) break;
+      segment.push(s);
+    }
+  }else{
+    /* 4) 「Lyrics」見出しのあと */
+    for(var k=0;k<linesAll.length;k++){
+      if(/^#{0,6}\s*lyrics\s*$/i.test(linesAll[k])){
+        segment=[];
+        for(var q=k+1;q<linesAll.length && segment.length<400;q++){
+          var s2=linesAll[q];
+          if(/^(styles?|similar songs|more by|comments|about|related)\b/i.test(s2)) break;
+          if(/^#{1,6}\s/.test(s2)) break;
+          segment.push(s2);
+        }
+        break;
+      }
+    }
+  }
+  if(!segment) return null;
+  var cleaned=cleanLyricLines(segment.join("\n"));
+  return cleaned.length>=3?cleaned:null;
+}
+function fetchText(url,ms){
+  var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ ctrl.abort(); },ms||16000):null;
+  return fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+    if(timer) clearTimeout(timer);
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    return r.text();
+  },function(err){
+    if(timer) clearTimeout(timer);
+    throw err;
+  });
+}
+function sunoFetchCandidates(pageUrl){
+  return [
+    "https://r.jina.ai/"+pageUrl,
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(pageUrl),
+    "https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(pageUrl)
+  ];
+}
+function fetchSunoPage(pageUrl){
+  var cands=sunoFetchCandidates(pageUrl), idx=0;
+  function next(){
+    if(idx>=cands.length) return Promise.reject(new Error("all failed"));
+    var url=cands[idx++];
+    return fetchText(url,16000).then(function(text){
+      if(!text || text.length<200) throw new Error("too short");
+      return text;
+    }).catch(function(){ return next(); });
+  }
+  return next();
+}
+function tryLoadAudioUrl(url,useCors){
+  return new Promise(function(resolve){
+    var done=false;
+    function finish(ok){
+      if(done) return; done=true;
+      audio.removeEventListener("loadedmetadata",onOk);
+      audio.removeEventListener("error",onNg);
+      resolve(ok);
+    }
+    function onOk(){ finish(true); }
+    function onNg(){ finish(false); }
+    audio.addEventListener("loadedmetadata",onOk);
+    audio.addEventListener("error",onNg);
+    setTimeout(function(){ finish(false); },16000);
+    if(useCors) audio.crossOrigin="anonymous";
+    else audio.removeAttribute("crossorigin");
+    audio.src=url;
+    audio.load();
+  });
+}
+var sunoLoading=false;
+function loadSuno(id,titleHint,prefetchedText){
+  if(sunoLoading) return;
+  sunoLoading=true;
+  $("sunoLoad").disabled=true;
+  var pageUrl="https://suno.com/song/"+id;
+  var open=$("sunoOpen");
+  open.href=pageUrl; open.hidden=false;
+  var title=titleHint||"";
+  if(title) $("titleInput").value=title;
+  var notes=[];
+  sunoStatus("読み込み中… 音声と歌詞を拾いにいっています。");
+
+  var audioUrls=[
+    "https://d2lwuy8qc234o3.cloudfront.net/1/clip/"+id+".m4a",
+    "https://cdn1.suno.ai/"+id+".mp3"
+  ];
+  function tryAudio(list,useCors){
+    if(!list.length) return Promise.resolve(false);
+    return tryLoadAudioUrl(list[0],useCors).then(function(ok){
+      return ok?true:tryAudio(list.slice(1),useCors);
+    });
+  }
+  var audioPromise=tryAudio(audioUrls,true).then(function(ok){
+    if(ok){ sunoNoCors=false; return true; }
+    return tryAudio(audioUrls,false).then(function(ok2){
+      sunoNoCors=!!ok2;
+      return ok2;
+    });
+  }).then(function(ok){
+    if(ok){
+      hasAudio=true;
+      audioName=title||"Sunoの曲";
+      $("audioName").textContent="♪ "+(title||"Sunoの曲")+(isFinite(audio.duration)?"（"+fmt(audio.duration)+"）":"");
+      $("audioClear").hidden=false;
+      $("modeBadge").textContent="♪ "+(title||"Sunoの曲");
+      ensureAudioGraph();
+      play();
+      notes.push(sunoNoCors
+        ?"音声：読み込みました（ただしブラウザの制限で波形が反応しない／書き出しに音が入らない可能性があります）"
+        :"音声：読み込みました");
+    }else{
+      notes.push("音声：自動では読み込めませんでした。Sunoからmp3をダウンロードして「mp3を選ぶ」から入れてください");
+    }
+  });
+
+  var lyricsPromise=(prefetchedText?Promise.resolve(prefetchedText):fetchSunoPage(pageUrl))
+    .then(function(text){
+      if(!title){
+        var t=extractTitle(text);
+        if(t){ title=t; $("titleInput").value=t; }
+      }
+      var ls=extractLyrics(text);
+      if(!ls) throw new Error("no lyrics");
+      $("lyrics").value=ls.join("\n");
+      tapTimes=[]; $("tapClear").hidden=true;
+      demoDuration=Math.max(24,ls.length*5);
+      notes.push("歌詞を拾いました（"+ls.length+"行）。タイミングは均等割りなので、必要なら「歌い出し」「行の間隔」やタップ記録で調整してください");
+    })
+    .catch(function(){
+      notes.push("歌詞：Suno側の制限で自動取得できませんでした。「曲ページを開く」から歌詞をコピーして、下の歌詞欄に貼ってください（[Verse]等のタグ行は貼ると自動で除去します）");
+    });
+
+  Promise.all([audioPromise,lyricsPromise]).then(function(){
+    sunoLoading=false;
+    $("sunoLoad").disabled=false;
+    if(title && hasAudio){
+      audioName=title;
+      $("audioName").textContent="♪ "+title+(isFinite(audio.duration)?"（"+fmt(audio.duration)+"）":"");
+      $("modeBadge").textContent="♪ "+title;
+    }
+    sunoStatus(notes.join("\n"));
+  });
+}
+function resolveShortUrl(code){
+  var shortUrl="https://suno.com/s/"+code;
+  var open=$("sunoOpen");
+  open.href=shortUrl; open.hidden=false;
+  sunoStatus("短縮URLを解決しています…");
+  fetchSunoPage(shortUrl).then(function(text){
+    var m=text.match(/suno\.com\/song\/([0-9a-fA-F-]{36})/)
+        || text.match(/image(?:_large)?_([0-9a-fA-F-]{36})\.jpeg/)
+        || text.match(/clip\/([0-9a-fA-F-]{36})\.m4a/);
+    if(m && UUID_RE.test(m[1])){
+      $("sunoUrl").value="https://suno.com/song/"+m[1];
+      loadSuno(m[1],"",text);
+    }else{
+      sunoStatus("短縮URLを解決できませんでした。「曲ページを開く」で曲を開き、アドレスバーの suno.com/song/… 形式のURLを貼り直してください。");
+    }
+  }).catch(function(){
+    sunoStatus("短縮URLを解決できませんでした。「曲ページを開く」で曲を開き、アドレスバーの suno.com/song/… 形式のURLを貼り直してください。");
+  });
+}
+function loadFromSunoInput(){
+  var v=$("sunoUrl").value.trim();
+  if(!v){
+    sunoStatus("Sunoの曲URLを貼ってください。例：https://suno.com/song/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx");
+    return;
+  }
+  var uuid=v.match(UUID_RE);
+  if(uuid){ loadSuno(uuid[0].toLowerCase(),"",null); return; }
+  var short=v.match(/suno\.com\/s\/([A-Za-z0-9_-]+)/);
+  if(short){ resolveShortUrl(short[1]); return; }
+  sunoStatus("このURLからは曲を特定できませんでした。Sunoで曲を開いて、アドレスバーの suno.com/song/… 形式のURLを貼ってください。");
+}
+$("sunoLoad").addEventListener("click",loadFromSunoInput);
+$("sunoUrl").addEventListener("keydown",function(e){
+  if(e.key==="Enter"){ e.preventDefault(); loadFromSunoInput(); }
+});
+$("sunoUrl").addEventListener("paste",function(){
+  setTimeout(loadFromSunoInput,60);
+});
+/* 歌詞の整形（ボタン＋貼り付け時） */
+function tidyLyrics(announce){
+  var before=$("lyrics").value;
+  var cleaned=cleanLyricLines(before);
+  if(!cleaned.length){
+    if(announce) $("lyricsCleanStatus").textContent="整形できる歌詞がありませんでした。";
+    return;
+  }
+  var after=cleaned.join("\n");
+  if(after!==before){
+    $("lyrics").value=after;
+    tapTimes=[]; $("tapClear").hidden=true;
+    demoDuration=Math.max(24,cleaned.length*5);
+    if(announce) $("lyricsCleanStatus").textContent="整形しました（"+cleaned.length+"行）。[Verse]等のタグ行と空行を除去しています。";
+  }else if(announce){
+    $("lyricsCleanStatus").textContent="すでに整っています（"+cleaned.length+"行）。";
+  }
+}
+$("lyricsClean").addEventListener("click",function(){ tidyLyrics(true); });
+$("lyrics").addEventListener("paste",function(){
+  setTimeout(function(){ tidyLyrics(true); },60);
+});
+
 /* drag & drop: dropzone + preview stage */
 function handleDropFile(f){
   if(!f) return;
@@ -644,7 +1021,8 @@ function handleDropFile(f){
   document.addEventListener(ev,function(e){ e.preventDefault(); });
 });
 $("audioClear").addEventListener("click",function(){
-  audio.pause(); audio.removeAttribute("src"); audio.load();
+  sunoNoCors=false;
+  audio.pause(); audio.removeAttribute("src"); audio.removeAttribute("crossorigin"); audio.load();
   hasAudio=false; audioName=""; demoTime=0;
   $("audioName").textContent="未選択（デモ：疑似波形で再生）";
   $("audioClear").hidden=true; $("audioFile").value="";
@@ -678,7 +1056,14 @@ function ensureAudioGraph(){
 function play(){
   playing=true;
   $("playBtn").textContent="⏸";
-  if(hasAudio){ ensureAudioGraph(); audio.play().catch(function(){}); }
+  if(hasAudio){
+    ensureAudioGraph();
+    var p=audio.play();
+    if(p && p.catch) p.catch(function(){
+      playing=false;
+      $("playBtn").textContent="▶";
+    });
+  }
 }
 function pause(){
   playing=false;
@@ -1414,7 +1799,7 @@ $("exportBtn").addEventListener("click",function(){
   $("exportStop").hidden=false;
   $("exportProgress").classList.add("on");
   $("recBadge").classList.add("on");
-  $("exportStatus").textContent="録画中… 曲の長さ分、そのまま実時間で録ります。タブを開いたままにしてください。";
+  $("exportStatus").textContent="録画中… 曲の長さ分、そのまま実時間で録ります。タブを開いたままにしてください。"+(sunoNoCors?"（注意：この音声はブラウザの制限で、書き出し動画に音が入らない可能性があります）":"");
   seekTo(0);
   recorder.start(500);
   play();
@@ -1496,6 +1881,7 @@ function frame(ts){
 buildChips();
 buildSwatches();
 buildFontSwatches();
+buildSunoPresets();
 seedParticles();
 demoDuration=Math.max(24,lines().length*5);
 $("playBtn").textContent="⏸";
